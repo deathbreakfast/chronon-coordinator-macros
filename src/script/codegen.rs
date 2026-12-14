@@ -5,6 +5,8 @@ use quote::quote;
 use syn::spanned::Spanned;
 use syn::{Attribute, Expr, ExprLit, Lit, Meta, Pat, PatType, Signature};
 
+use super::attrs::ScriptParam;
+
 /// First paragraph of the `///` doc comment as one trimmed line, or `None` when there is none.
 pub(super) fn doc_description(attrs: &[Attribute]) -> Option<String> {
     let mut lines: Vec<String> = Vec::new();
@@ -42,9 +44,22 @@ pub(super) fn doc_description(attrs: &[Attribute]) -> Option<String> {
 pub(super) fn generate_params_struct(
     fn_vis: &syn::Visibility,
     params_struct_name: &syn::Ident,
-    params: &[&PatType],
+    params: &[ScriptParam],
     is_unit_struct: bool,
 ) -> TokenStream2 {
+    let fields = params.iter().map(|param| {
+        let PatType { attrs, pat, ty, .. } = &param.pat_type;
+        if param.bind.is_some() {
+            // Filled from the run's values at dispatch unless the job's params set it.
+            quote! {
+                #(#attrs)*
+                #[serde(default, skip_serializing_if = "Option::is_none")]
+                #fn_vis #pat: ::std::option::Option<#ty>
+            }
+        } else {
+            quote! { #(#attrs)* #fn_vis #pat: #ty }
+        }
+    });
     if is_unit_struct {
         quote! {
             /// Parameters struct for this script (no parameters).
@@ -56,7 +71,7 @@ pub(super) fn generate_params_struct(
             /// Parameters struct for this script.
             #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
             #fn_vis struct #params_struct_name {
-                #(#fn_vis #params),*
+                #(#fields),*
             }
         }
     }
@@ -142,7 +157,7 @@ pub(super) fn generate_deserialization_code(
 
 pub(super) fn generate_invoke_script(
     internal_fn_name: &syn::Ident,
-    params: &[&PatType],
+    params: &[ScriptParam],
     is_unit_struct: bool,
 ) -> syn::Result<TokenStream2> {
     if is_unit_struct {
@@ -152,18 +167,40 @@ pub(super) fn generate_invoke_script(
     }
 
     let param_accessors = param_accessors(params)?;
+    // Evaluate every argument before `ctx` moves into the call: bound ones read `ctx.run()`.
+    let locals: Vec<syn::Ident> = (0..params.len())
+        .map(|i| quote::format_ident!("__chronon_arg_{i}"))
+        .collect();
     Ok(quote! {
-        #internal_fn_name(ctx, #(#param_accessors),*).await.map_err(|e| ::chronon_core::ChrononError::Internal(e.to_string()))
+        #(let #locals = #param_accessors;)*
+        #internal_fn_name(ctx, #(#locals),*).await.map_err(|e| ::chronon_core::ChrononError::Internal(e.to_string()))
     })
 }
 
-fn param_accessors(params: &[&PatType]) -> syn::Result<Vec<TokenStream2>> {
+/// Expression for each argument: the params field, or for a `#[bind]` parameter the field when
+/// the job's params set it and the run value otherwise.
+fn param_accessors(params: &[ScriptParam]) -> syn::Result<Vec<TokenStream2>> {
     params
         .iter()
-        .map(|pat_type| {
+        .map(|param| {
+            let pat_type = &param.pat_type;
             if let Pat::Ident(pat_ident) = pat_type.pat.as_ref() {
                 let ident = &pat_ident.ident;
-                Ok(quote! { params.#ident })
+                let Some(bind) = &param.bind else {
+                    return Ok(quote! { params.#ident });
+                };
+                let ty = &pat_type.ty;
+                let param_name = ident.to_string();
+                Ok(quote! {
+                    match params.#ident {
+                        ::std::option::Option::Some(value) => value,
+                        ::std::option::Option::None => ::chronon_core::template::bind::<#ty>(
+                            ctx.run(),
+                            #param_name,
+                            #bind,
+                        )?,
+                    }
+                })
             } else {
                 Err(syn::Error::new(
                     pat_type.pat.span(),

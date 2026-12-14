@@ -1,6 +1,8 @@
 //! Validation of the annotated function signature and script signature metadata.
 
 use quote::quote;
+
+use super::attrs::ScriptParam;
 use std::collections::BTreeMap;
 use std::hash::{DefaultHasher, Hash, Hasher};
 use syn::spanned::Spanned;
@@ -9,9 +11,10 @@ use syn::{
     ReturnType, Signature, Type, TypePath, TypeTuple,
 };
 
-pub(super) fn build_signature_metadata(params: &[&PatType]) -> syn::Result<(String, u64)> {
+pub(super) fn build_signature_metadata(params: &[ScriptParam]) -> syn::Result<(String, u64)> {
     let mut signature = BTreeMap::new();
-    for pat_type in params {
+    for param in params {
+        let pat_type = &param.pat_type;
         let Pat::Ident(pat_ident) = pat_type.pat.as_ref() else {
             return Err(syn::Error::new(
                 pat_type.pat.span(),
@@ -21,7 +24,11 @@ pub(super) fn build_signature_metadata(params: &[&PatType]) -> syn::Result<(Stri
         let name = pat_ident.ident.to_string();
         let ty_tokens = &pat_type.ty;
         let ty = quote! { #ty_tokens }.to_string();
-        signature.insert(name, ty);
+        let entry = match &param.bind {
+            None => serde_json::Value::String(ty),
+            Some(bind) => serde_json::json!({ "type": ty, "bind": bind }),
+        };
+        signature.insert(name, entry);
     }
     let signature_json = serde_json::to_string(&signature).map_err(|e| {
         syn::Error::new(
