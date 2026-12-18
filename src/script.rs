@@ -9,7 +9,7 @@ use proc_macro2::TokenStream as TokenStream2;
 use quote::quote;
 use syn::{ItemFn, LitStr};
 
-use attrs::ScriptAttrs;
+use attrs::{strip_binds, take_bind, ScriptAttrs, ScriptParam};
 use codegen::{
     doc_description, generate_deserialization_code, generate_handle_function,
     generate_internal_signature, generate_invoke_script, generate_params_struct,
@@ -40,8 +40,11 @@ fn expand_script(attrs: ScriptAttrs, input: &ItemFn) -> syn::Result<TokenStream2
     let fn_vis = &input.vis;
     let fn_block = &input.block;
     let fn_attrs = &input.attrs;
-    let fn_sig = &input.sig;
-    let params = collect_script_params(fn_sig)?;
+    let params = collect_script_params(&input.sig)?
+        .into_iter()
+        .map(take_bind)
+        .collect::<syn::Result<Vec<ScriptParam>>>()?;
+    let fn_sig = &strip_binds(&input.sig, &params);
     let (signature_json, signature_hash) = build_signature_metadata(&params)?;
 
     let fn_name_pascal = to_pascal_case(&fn_name.to_string());
@@ -232,5 +235,45 @@ mod tests {
                 || message.contains("unexpected token"),
             "unexpected parse error: {message}"
         );
+    }
+
+    #[test]
+    fn script_impl_impl_bind_fills_from_run_values_happy() {
+        let expanded = script_impl_impl(
+            quote! { name = "retrying" },
+            quote! {
+                pub async fn retrying(
+                    ctx: Box<dyn chronon_core::ScriptContext>,
+                    #[bind("run.attempt")] attempt: u32,
+                    limit: u32,
+                ) -> anyhow::Result<()> {
+                    let _ = (ctx, attempt, limit);
+                    Ok(())
+                }
+            },
+        )
+        .expect("expand")
+        .to_string();
+        assert!(!expanded.contains("# [bind"));
+        assert!(expanded.contains("attempt : :: std :: option :: Option < u32 >"));
+        assert!(expanded.contains("chronon_core :: template :: bind :: < u32 >"));
+        assert!(expanded.contains(r#"\"bind\":\"run.attempt\""#));
+        assert!(expanded.contains("limit : u32"));
+    }
+
+    #[test]
+    fn script_impl_impl_rejects_malformed_bind_sad() {
+        for item in [
+            quote! {
+                async fn bad(ctx: Box<dyn chronon_core::ScriptContext>, #[bind] n: u32)
+                    -> anyhow::Result<()> { Ok(()) }
+            },
+            quote! {
+                async fn bad(ctx: Box<dyn chronon_core::ScriptContext>, #[bind("")] n: u32)
+                    -> anyhow::Result<()> { Ok(()) }
+            },
+        ] {
+            assert!(script_impl_impl(quote! { name = "bad" }, item).is_err());
+        }
     }
 }
