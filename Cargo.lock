@@ -111,7 +111,7 @@ dependencies = [
 [[package]]
 name = "chronon-coordinator"
 version = "0.1.0"
-source = "git+https://github.com/unified-field-dev/chronon-coordinator?branch=main#befe0da3e85ae00ea1e85486a3b282b9e60c0a4c"
+source = "git+https://github.com/deathbreakfast/chronon-coordinator?branch=agent%2Fcj-run-values#bc1aea616e222af9f5cdcdf0b59d0f9be6ccae4f"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -140,13 +140,14 @@ dependencies = [
  "serde",
  "serde_json",
  "syn 2.0.119",
+ "tokio",
  "uf-valence",
 ]
 
 [[package]]
 name = "chronon-core"
 version = "0.1.4"
-source = "git+https://github.com/unified-field-dev/chronon?branch=main#1227a568423becd0ba8b28bea91a157881581b0b"
+source = "git+https://github.com/deathbreakfast/chronon?branch=main#e3535c455a694114e3095ef27c6ed3687bf8ef18"
 dependencies = [
  "async-trait",
  "chrono",
@@ -160,7 +161,7 @@ dependencies = [
 [[package]]
 name = "chronon-executor"
 version = "0.1.4"
-source = "git+https://github.com/unified-field-dev/chronon?branch=main#1227a568423becd0ba8b28bea91a157881581b0b"
+source = "git+https://github.com/deathbreakfast/chronon?branch=main#e3535c455a694114e3095ef27c6ed3687bf8ef18"
 dependencies = [
  "chrono",
  "chronon-core",
@@ -175,7 +176,7 @@ dependencies = [
 [[package]]
 name = "chronon-scheduler"
 version = "0.1.4"
-source = "git+https://github.com/unified-field-dev/chronon?branch=main#1227a568423becd0ba8b28bea91a157881581b0b"
+source = "git+https://github.com/deathbreakfast/chronon?branch=main#e3535c455a694114e3095ef27c6ed3687bf8ef18"
 dependencies = [
  "chrono",
  "chrono-tz",
@@ -193,7 +194,7 @@ dependencies = [
 [[package]]
 name = "chronon-telemetry"
 version = "0.1.4"
-source = "git+https://github.com/unified-field-dev/chronon?branch=main#1227a568423becd0ba8b28bea91a157881581b0b"
+source = "git+https://github.com/deathbreakfast/chronon?branch=main#e3535c455a694114e3095ef27c6ed3687bf8ef18"
 dependencies = [
  "parking_lot",
  "tracing",
@@ -770,7 +771,7 @@ dependencies = [
 [[package]]
 name = "uf-valence"
 version = "0.1.5"
-source = "git+https://github.com/unified-field-dev/valence?branch=main#83db733504a2b5b476591d78252e62c80c4d5bad"
+source = "git+https://github.com/unified-field-dev/valence?branch=main#fd0fd2d34abce28118bb7a8898572ae0a1f554c1"
 dependencies = [
  "uf-valence-backend-mem",
  "uf-valence-core",
@@ -780,7 +781,7 @@ dependencies = [
 [[package]]
 name = "uf-valence-backend-mem"
 version = "0.1.5"
-source = "git+https://github.com/unified-field-dev/valence?branch=main#83db733504a2b5b476591d78252e62c80c4d5bad"
+source = "git+https://github.com/unified-field-dev/valence?branch=main#fd0fd2d34abce28118bb7a8898572ae0a1f554c1"
 dependencies = [
  "async-trait",
  "serde_json",
@@ -791,7 +792,7 @@ dependencies = [
 [[package]]
 name = "uf-valence-core"
 version = "0.1.5"
-source = "git+https://github.com/unified-field-dev/valence?branch=main#83db733504a2b5b476591d78252e62c80c4d5bad"
+source = "git+https://github.com/unified-field-dev/valence?branch=main#fd0fd2d34abce28118bb7a8898572ae0a1f554c1"
 dependencies = [
  "async-trait",
  "chrono",
@@ -810,7 +811,7 @@ dependencies = [
 [[package]]
 name = "uf-valence-macros"
 version = "0.1.5"
-source = "git+https://github.com/unified-field-dev/valence?branch=main#83db733504a2b5b476591d78252e62c80c4d5bad"
+source = "git+https://github.com/unified-field-dev/valence?branch=main#fd0fd2d34abce28118bb7a8898572ae0a1f554c1"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -821,7 +822,7 @@ dependencies = [
 [[package]]
 name = "uf-valence-schema-dsl"
 version = "0.1.5"
-source = "git+https://github.com/unified-field-dev/valence?branch=main#83db733504a2b5b476591d78252e62c80c4d5bad"
+source = "git+https://github.com/unified-field-dev/valence?branch=main#fd0fd2d34abce28118bb7a8898572ae0a1f554c1"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -831,7 +832,7 @@ dependencies = [
 [[package]]
 name = "uf-valence-telemetry"
 version = "0.1.5"
-source = "git+https://github.com/unified-field-dev/valence?branch=main#83db733504a2b5b476591d78252e62c80c4d5bad"
+source = "git+https://github.com/unified-field-dev/valence?branch=main#fd0fd2d34abce28118bb7a8898572ae0a1f554c1"
 dependencies = [
  "serde_json",
 ]
