@@ -48,4 +48,15 @@ chronon-executor = { git = "https://github.com/unified-field-dev/chronon", branc
 log = "0.4"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1.0"
+tokio = { version = "1", features = ["macros", "rt"] }
 valence = { package = "uf-valence", git = "https://github.com/unified-field-dev/valence", branch = "main", default-features = false, features = ["mem"] }
+
+# Temporary: build against these branches until they merge upstream.
+[patch."https://github.com/unified-field-dev/chronon"]
+chronon-core = { git = "https://github.com/deathbreakfast/chronon", branch = "main" }
+chronon-executor = { git = "https://github.com/deathbreakfast/chronon", branch = "main" }
+chronon-scheduler = { git = "https://github.com/deathbreakfast/chronon", branch = "main" }
+chronon-telemetry = { git = "https://github.com/deathbreakfast/chronon", branch = "main" }
+
+[patch."https://github.com/unified-field-dev/chronon-coordinator"]
+chronon-coordinator = { git = "https://github.com/deathbreakfast/chronon-coordinator", branch = "agent/cj-run-values" }

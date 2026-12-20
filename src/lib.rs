@@ -41,6 +41,27 @@ mod script_default_job;
 /// - `name` attribute is required and must be unique
 /// - optional `default_job(job = "...", cron = "..." | run_once | manual)`
 /// - Parameters after `ScriptContext` must be simple identifiers
+///
+/// # Binding run values
+///
+/// `#[bind("name")]` on a parameter fills it from the run's values
+/// (`chronon_core::ScriptContext::run`), decoded to the parameter's type, unless the job's
+/// params have a key with the parameter's name, which wins. Names are listed in
+/// `chronon_core::template::RUN_VALUE_NAMES`; a name the run has no value for fails the run with
+/// `ChrononError::Template`. In the generated params struct a bound field is an `Option`, and
+/// the script's signature metadata records it as `{"type": "u32", "bind": "run.attempt"}`.
+///
+/// ```ignore
+/// #[chronon_coordinator_macros::script(name = "export_page")]
+/// pub async fn export_page(
+///     ctx: Box<dyn ScriptContext>,
+///     #[bind("run.attempt")] attempt: u32,
+///     page_size: u32,
+/// ) -> anyhow::Result<()> {
+///     let _ = (ctx, attempt, page_size);
+///     Ok(())
+/// }
+/// ```
 #[proc_macro_attribute]
 pub fn script(attr: TokenStream, item: TokenStream) -> TokenStream {
     script::script_impl(attr, item)
